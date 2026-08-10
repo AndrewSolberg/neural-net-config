@@ -9,7 +9,7 @@ Requirements:
     numpy
 
 Run:
-    python neural_network_designer_v5.py
+    python neural_network_designer_v6.py
 """
 
 from __future__ import annotations
