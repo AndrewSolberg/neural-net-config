@@ -1493,6 +1493,8 @@ class NeuralNetworkDesigner(tk.Tk):
                 mean = np.mean(x, axis=0, keepdims=True)
                 std = np.std(x, axis=0, keepdims=True)
                 std[std < 1e-12] = 1.0
+                # Rounding can give a constant column a spread a little above that limit.
+                std[np.min(x, axis=0, keepdims=True) == np.max(x, axis=0, keepdims=True)] = 1.0
                 self.model.x_mean = mean
                 self.model.x_std = std
 
@@ -1861,6 +1863,13 @@ class NeuralNetworkDesigner(tk.Tk):
                         "value",
                     ]
                 )
+                x_mean, x_std = self.model.x_mean.ravel(), self.model.x_std.ravel()
+                # Without normalization, every mean is 0 and every spread is 1.
+                if np.any(x_mean != 0.0) or np.any(x_std != 1.0):
+                    connection = [1, self._layer_name(0), self._layer_name(1)]
+                    for neuron, (mean, std) in enumerate(zip(x_mean, x_std), start=1):
+                        writer.writerow([*connection, "input mean (subtract it)", neuron, "", f"{float(mean):.17g}"])
+                        writer.writerow([*connection, "input spread (then divide by it)", neuron, "", f"{float(std):.17g}"])
                 for layer_index, (weights, biases) in enumerate(
                     zip(self.model.weights, self.model.biases)
                 ):
